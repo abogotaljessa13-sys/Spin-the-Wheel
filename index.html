@@ -1,0 +1,1748 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Spin the Wheel – ESL Vocabulary Game</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-sky: #f0f9ff;
+      --card-shadow: 0 20px 35px -10px rgba(15, 23, 42, 0.22);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    input, textarea, select {
+      user-select: text;
+    }
+
+    body {
+      font-family: 'Fredoka', 'Nunito', sans-serif;
+      background: radial-gradient(circle at 20% 20%, #e0f2fe 0%, #fef9c3 50%, #fce7f3 100%);
+      min-height: 100vh;
+      margin: 0;
+      overflow-x: hidden;
+      color: #1e293b;
+    }
+
+    /* Tactile 3D Classroom Smartboard Buttons */
+    .btn-3d {
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+      box-shadow: 0 6px 0 rgba(15, 23, 42, 0.22);
+    }
+    .btn-3d:hover:not(:disabled) {
+      filter: brightness(1.05);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 0 rgba(15, 23, 42, 0.22);
+    }
+    .btn-3d:active:not(:disabled) {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 rgba(15, 23, 42, 0.22);
+    }
+    .btn-3d:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* Spin Button Pulse */
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 8px 0 #b45309, 0 0 0 0 rgba(245, 158, 11, 0.55); }
+      50% { box-shadow: 0 8px 0 #b45309, 0 0 0 14px rgba(245, 158, 11, 0); }
+    }
+    .spin-pulse:not(:disabled) {
+      animation: pulseGlow 2.2s infinite;
+    }
+
+    /* Flashcard Pop-Up Animation */
+    @keyframes popBounce {
+      0% { transform: scale(0.35) rotate(-4deg); opacity: 0; }
+      65% { transform: scale(1.05) rotate(1deg); opacity: 1; }
+      85% { transform: scale(0.98) rotate(0deg); }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popBounce 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Pointer Wobble when a peg passes */
+    @keyframes pointerTick {
+      0% { transform: translateX(-50%) rotate(0deg); }
+      35% { transform: translateX(-50%) rotate(-24deg); }
+      100% { transform: translateX(-50%) rotate(0deg); }
+    }
+    .pointer-tick {
+      animation: pointerTick 0.14s ease-out;
+    }
+
+    /* Confetti celebration particles */
+    @keyframes floatConfetti {
+      0% { transform: translateY(-10vh) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(105vh) rotate(720deg); opacity: 0; }
+    }
+    .confetti-piece {
+      position: fixed;
+      top: 0;
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+      pointer-events: none;
+      z-index: 100;
+      animation: floatConfetti 2.8s linear forwards;
+    }
+
+    /* Custom Scrollbar for Teacher Panel */
+    ::-webkit-scrollbar {
+      width: 10px;
+      height: 10px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #94a3b8;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #64748b;
+    }
+  </style>
+</head>
+<body class="flex flex-col min-h-screen">
+
+  <!-- TOP NAVIGATION & CONTROLS BAR -->
+  <header class="w-full bg-white/90 backdrop-blur-md border-b-4 border-sky-200 px-3 sm:px-6 py-2.5 shadow-sm z-20">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      
+      <!-- Game Title & Remaining Badge -->
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-amber-400 via-pink-500 to-indigo-500 flex items-center justify-center text-white text-2xl shadow-md">
+          🎡
+        </div>
+        <div>
+          <h1 class="text-xl sm:text-3xl font-extrabold tracking-wide text-slate-800 leading-none">
+            SPIN THE WHEEL
+          </h1>
+          <p id="remainingCounter" class="text-xs sm:text-sm font-bold text-sky-600 mt-0.5">
+            13 words on wheel
+          </p>
+        </div>
+      </div>
+
+      <!-- Display Mode Selector (Words Only / Pictures Only / Words & Pictures) -->
+      <div class="flex items-center bg-slate-100 p-1.5 rounded-2xl border-2 border-slate-200 shadow-inner order-3 lg:order-2 w-full lg:w-auto justify-center">
+        <button id="modeWordsBtn" onclick="setDisplayMode('words')"
+          class="mode-btn flex-1 lg:flex-initial px-3 sm:px-4 py-2 rounded-xl text-sm sm:text-base font-bold transition-all cursor-pointer">
+          🔤 Words Only
+        </button>
+        <button id="modePicturesBtn" onclick="setDisplayMode('pictures')"
+          class="mode-btn flex-1 lg:flex-initial px-3 sm:px-4 py-2 rounded-xl text-sm sm:text-base font-bold transition-all cursor-pointer">
+          🖼️ Pictures Only
+        </button>
+        <button id="modeBothBtn" onclick="setDisplayMode('both')"
+          class="mode-btn flex-1 lg:flex-initial px-3 sm:px-4 py-2 rounded-xl text-sm sm:text-base font-bold transition-all cursor-pointer">
+          ✨ Words &amp; Pictures
+        </button>
+      </div>
+
+      <!-- Sound Toggle, Reset Wheel, and Teacher Settings -->
+      <div class="flex items-center gap-2 sm:gap-3 order-2 lg:order-3">
+        <button id="soundToggleBtn" onclick="toggleSound()" title="Toggle Sound Effects"
+          class="btn-3d bg-emerald-500 hover:bg-emerald-600 text-white px-3.5 sm:px-4 py-2.5 rounded-2xl font-bold text-sm sm:text-base flex items-center gap-1.5 cursor-pointer">
+          <span id="soundIcon" class="text-lg">🔊</span>
+          <span class="hidden sm:inline" id="soundLabel">Sound ON</span>
+        </button>
+
+        <button onclick="resetRoundWheel()" title="Restore all words to the wheel"
+          class="btn-3d bg-sky-500 hover:bg-sky-600 text-white px-3.5 sm:px-4 py-2.5 rounded-2xl font-bold text-sm sm:text-base flex items-center gap-1.5 cursor-pointer">
+          <span class="text-lg">🔄</span>
+          <span class="hidden sm:inline">RESET WHEEL</span>
+        </button>
+
+        <button onclick="openTeacherSettings()" title="Edit Words and Pictures"
+          class="btn-3d bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 sm:px-4 py-2.5 rounded-2xl font-bold text-sm sm:text-base flex items-center gap-1.5 cursor-pointer">
+          <span class="text-lg">⚙️</span>
+          <span>Teacher Settings</span>
+        </button>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- MAIN INTERACTIVE STAGE -->
+  <main class="flex-1 flex flex-col items-center justify-center px-2 py-2 sm:py-3 relative">
+
+    <!-- Wheel + Pointer + Center Spin Wrapper -->
+    <div id="wheelArea" class="relative flex flex-col items-center justify-center w-full max-w-5xl">
+      
+      <!-- Top Pointer Indicator -->
+      <div id="wheelPointer" class="z-20 -mb-7 sm:-mb-9 drop-shadow-xl pointer-events-none origin-top" style="transform: translateX(0);">
+        <svg width="78" height="82" viewBox="0 0 64 68" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M32 65L6 18C2.5 11.5 7.2 3 14.7 3H49.3C56.8 3 61.5 11.5 58 18L32 65Z" fill="#EF4444" stroke="#FFFFFF" stroke-width="5"/>
+          <circle cx="32" cy="18" r="7" fill="#FEF08A"/>
+        </svg>
+      </div>
+
+      <!-- Responsive Extra-Large Wheel Container -->
+      <div id="wheelContainer" style="width: min(88vw, 71vh, 760px); height: min(88vw, 71vh, 760px);" class="relative rounded-full shadow-2xl bg-white p-2 sm:p-3 border-8 border-amber-300 flex items-center justify-center touch-none cursor-grab active:cursor-grabbing">
+        <canvas id="wheelCanvas" class="w-full h-full rounded-full block"></canvas>
+
+        <!-- Center Hub Button -->
+        <button id="centerSpinBtn" onclick="triggerSpin()" aria-label="Spin the wheel"
+          class="absolute w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-gradient-to-b from-amber-300 to-amber-500 border-4 border-white shadow-xl flex flex-col items-center justify-center text-slate-900 font-black text-lg sm:text-2xl tracking-wider hover:scale-105 active:scale-95 transition-transform cursor-pointer z-10">
+          <span>SPIN</span>
+        </button>
+      </div>
+
+      <!-- Large Primary Bottom SPIN Button -->
+      <div class="mt-3 sm:mt-4 flex flex-wrap items-center justify-center gap-4">
+        <button id="mainSpinBtn" onclick="triggerSpin()"
+          class="btn-3d spin-pulse bg-gradient-to-b from-amber-400 to-orange-500 text-white border-4 border-white px-12 sm:px-16 py-3 sm:py-4 rounded-full text-2xl sm:text-4xl font-black tracking-wider flex items-center gap-3 cursor-pointer">
+          <span>🎯</span>
+          <span>SPIN</span>
+        </button>
+      </div>
+      <p class="mt-1.5 text-slate-600 font-bold text-xs sm:text-sm text-center">
+        Tap <span class="text-orange-600">SPIN</span>, swipe the wheel, or press <kbd class="px-2 py-0.5 bg-white rounded-lg border border-slate-300 text-xs">Space</kbd>
+      </p>
+    </div>
+
+    <!-- ALL WORDS COMPLETED CELEBRATION SCREEN -->
+    <div id="emptyWheelBanner" class="hidden max-w-xl w-full bg-white rounded-3xl border-4 border-emerald-400 p-8 sm:p-10 text-center shadow-2xl animate-pop">
+      <div class="text-6xl sm:text-7xl mb-4">🏆🎉🌟</div>
+      <h2 class="text-3xl sm:text-4xl font-black text-emerald-600 mb-3">
+        Great job! All words have been selected!
+      </h2>
+      <p class="text-slate-600 text-lg font-bold mb-7">
+        Every vocabulary word on the wheel has been completed!
+      </p>
+      <button onclick="resetRoundWheel()"
+        class="btn-3d bg-emerald-500 hover:bg-emerald-600 text-white px-8 py-4 rounded-2xl text-xl sm:text-2xl font-black tracking-wide inline-flex items-center gap-3 cursor-pointer">
+        <span>🔄</span>
+        <span>RESET WHEEL</span>
+      </button>
+    </div>
+
+  </main>
+
+  <!-- SELECTED VOCABULARY FLASHCARD MODAL OVERLAY (EXTRA LARGE FOR SMARTBOARDS) -->
+  <div id="flashcardModal" class="hidden fixed inset-0 z-40 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+    <div id="flashcardCard" class="bg-white w-full max-w-4xl max-h-[94vh] overflow-y-auto rounded-[2.5rem] border-8 border-amber-400 shadow-2xl p-6 sm:p-10 flex flex-col items-center text-center relative animate-pop">
+      
+      <!-- Top Badge -->
+      <div class="bg-amber-100 text-amber-800 px-6 py-2 rounded-full font-extrabold text-base sm:text-xl tracking-wider uppercase mb-5 border-2 border-amber-300">
+        ⭐ Selected Vocabulary ⭐
+      </div>
+
+      <!-- Dynamic Flashcard Content Area -->
+      <div id="flashcardDisplay" class="w-full min-h-[300px] sm:min-h-[390px] flex flex-col items-center justify-center bg-sky-50/90 rounded-3xl border-4 border-sky-200 p-6 sm:p-10 mb-6">
+        <!-- Injected dynamically based on display mode -->
+      </div>
+
+      <!-- Listen Again Speaker Button -->
+      <button id="replayAudioBtn" onclick="speakCurrentWord()"
+        class="btn-3d bg-sky-500 hover:bg-sky-600 text-white px-10 py-4 sm:py-5 rounded-3xl text-2xl sm:text-3xl font-black flex items-center gap-3.5 mb-7 cursor-pointer shadow-lg">
+        <span class="text-3xl sm:text-4xl">🔊</span>
+        <span>Listen Again</span>
+      </button>
+
+      <!-- REMOVE AND CONTINUE / KEEP AND CONTINUE Buttons -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 w-full">
+        <button onclick="handleRemoveAndContinue()"
+          class="btn-3d bg-rose-500 hover:bg-rose-600 text-white px-6 py-5 sm:py-6 rounded-3xl text-xl sm:text-2xl font-black tracking-wide flex items-center justify-center gap-3 cursor-pointer">
+          <span>🗑️</span>
+          <span>REMOVE AND CONTINUE</span>
+        </button>
+
+        <button onclick="handleKeepAndContinue()"
+          class="btn-3d bg-emerald-500 hover:bg-emerald-600 text-white px-6 py-5 sm:py-6 rounded-3xl text-xl sm:text-2xl font-black tracking-wide flex items-center justify-center gap-3 cursor-pointer">
+          <span>✅</span>
+          <span>KEEP AND CONTINUE</span>
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- TEACHER SETTINGS & VOCABULARY EDITOR MODAL -->
+  <div id="teacherModal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-2 sm:p-5">
+    <div class="bg-white w-full max-w-5xl max-h-[94vh] rounded-3xl border-4 border-indigo-400 shadow-2xl flex flex-col overflow-hidden">
+      
+      <!-- Modal Header -->
+      <div class="bg-indigo-600 text-white px-5 sm:px-7 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <span class="text-2xl sm:text-3xl">👩‍🏫</span>
+          <div>
+            <h2 class="text-xl sm:text-2xl font-black">Teacher Vocabulary &amp; Picture Settings</h2>
+            <p class="text-indigo-100 text-xs sm:text-sm font-semibold">Edit words, upload custom images, preview the wheel, and save.</p>
+          </div>
+        </div>
+        <button onclick="closeTeacherSettings()"
+          class="bg-white/20 hover:bg-white/30 text-white w-10 h-10 rounded-xl font-black text-xl flex items-center justify-center cursor-pointer">
+          ✕
+        </button>
+      </div>
+
+      <!-- Status / Toast Banner inside Settings -->
+      <div id="settingsToast" class="hidden bg-emerald-100 border-b-2 border-emerald-300 text-emerald-900 px-6 py-2.5 font-bold text-sm sm:text-base text-center">
+      </div>
+
+      <!-- Modal Body: Left List Editor + Right Live Preview -->
+      <div class="flex-1 overflow-y-auto p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 bg-slate-50">
+        
+        <!-- Left Column: Word List & Add New Word -->
+        <div class="lg:col-span-7 flex flex-col gap-4">
+          
+          <!-- Add New Word Bar -->
+          <div class="bg-white p-4 rounded-2xl border-2 border-indigo-200 shadow-sm">
+            <label class="block text-sm font-extrabold text-indigo-900 mb-2">➕ Add New Vocabulary Word</label>
+            <div class="flex flex-wrap sm:flex-nowrap gap-2.5">
+              <input id="newWordInput" type="text" placeholder="e.g., apple"
+                onkeydown="if(event.key==='Enter') addNewVocabItem()"
+                class="flex-1 px-4 py-3 rounded-xl border-2 border-slate-300 focus:border-indigo-500 focus:outline-none text-lg font-bold lowercase" />
+              <label class="btn-3d bg-slate-200 hover:bg-slate-300 text-slate-800 px-4 py-3 rounded-xl font-bold text-sm sm:text-base flex items-center gap-2 cursor-pointer whitespace-nowrap">
+                <span>📁 Picture</span>
+                <input id="newWordFileInput" type="file" accept="image/*" class="hidden" onchange="handleNewWordFileSelect(event)" />
+              </label>
+              <button onclick="addNewVocabItem()"
+                class="btn-3d bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-3 rounded-xl font-extrabold text-base cursor-pointer whitespace-nowrap">
+                Add Word
+              </button>
+            </div>
+            <p id="newWordFileStatus" class="text-xs font-bold text-slate-500 mt-1.5">
+              Tip: Built-in clipart auto-matches common words, or upload any custom picture!
+            </p>
+          </div>
+
+          <!-- Editable Vocabulary Items List -->
+          <div class="bg-white p-4 rounded-2xl border-2 border-slate-200 shadow-sm flex-1">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="font-extrabold text-slate-800 text-base sm:text-lg">
+                Vocabulary List (<span id="editorCount">0</span> items)
+              </h3>
+              <span class="text-xs font-bold text-slate-500">All words auto-format to lowercase</span>
+            </div>
+            <div id="vocabEditorList" class="space-y-3 max-h-[44vh] overflow-y-auto pr-1">
+              <!-- Rows injected dynamically -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Live Wheel Preview & Built-in Clipart Picker -->
+        <div class="lg:col-span-5 flex flex-col gap-4">
+          <div class="bg-white p-4 rounded-2xl border-2 border-amber-200 shadow-sm flex flex-col items-center">
+            <h3 class="font-extrabold text-slate-800 text-base sm:text-lg mb-2">🎡 Live Wheel Preview</h3>
+            <div class="w-60 h-60 sm:w-64 sm:h-64 rounded-full border-4 border-amber-300 p-1.5 shadow-md bg-white">
+              <canvas id="previewCanvas" class="w-full h-full rounded-full block"></canvas>
+            </div>
+            <p class="text-xs text-slate-500 font-bold mt-2 text-center">
+              Shows how words &amp; pictures look in the current display mode.
+            </p>
+          </div>
+
+          <!-- Preset Clipart Quick-Matcher -->
+          <div class="bg-white p-4 rounded-2xl border-2 border-slate-200 shadow-sm">
+            <h4 class="font-extrabold text-slate-800 text-sm mb-2">🎨 Built-in ESL Clipart Library</h4>
+            <p class="text-xs text-slate-500 font-semibold mb-2">
+              Click any icon below after selecting a word row to assign it:
+            </p>
+            <div id="clipartLibraryGrid" class="grid grid-cols-5 gap-2 max-h-36 overflow-y-auto p-1">
+              <!-- Built-in clipart thumbnails -->
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Modal Footer Actions -->
+      <div class="bg-white border-t-2 border-slate-200 px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="restoreDefaultVocabulary()"
+            class="btn-3d bg-amber-500 hover:bg-amber-600 text-white px-4 py-2.5 rounded-xl font-extrabold text-sm sm:text-base cursor-pointer">
+            ↩️ Reset to Default List
+          </button>
+          <button onclick="loadSavedVocabularyIntoEditor()"
+            class="btn-3d bg-slate-200 hover:bg-slate-300 text-slate-800 px-4 py-2.5 rounded-xl font-extrabold text-sm sm:text-base cursor-pointer">
+            📂 Reload Saved
+          </button>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <button onclick="closeTeacherSettings()"
+            class="px-4 py-2.5 rounded-xl font-extrabold text-slate-600 hover:bg-slate-100 text-sm sm:text-base cursor-pointer">
+            Cancel
+          </button>
+          <button onclick="saveAndApplySettings()"
+            class="btn-3d bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-2.5 rounded-xl font-black text-base sm:text-lg cursor-pointer">
+            💾 Save &amp; Start Game
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    /*************************************************************************
+     * 1. BUILT-IN HIGH-CLARITY SVG CLIPART FOR ELEMENTARY ESL VOCABULARY
+     * Every initial word (buzz, zero, zit, sack, glass, sock, bus, sack,
+     * zebra, sun, sip, zip, sit) has a distinct, child-friendly vector graphic.
+     *************************************************************************/
+    const BUILTIN_ART = {
+      buzz: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+        <circle cx="60" cy="60" r="54" fill="#FEF9C3"/>
+        <!-- Motion buzz lines -->
+        <path d="M18 46 Q26 38 34 46" stroke="#F59E0B" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <path d="M86 46 Q94 38 102 46" stroke="#F59E0B" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <!-- Wings -->
+        <ellipse cx="47" cy="40" rx="14" ry="18" transform="rotate(-25 47 40)" fill="#BAE6FD" stroke="#0284C7" stroke-width="3"/>
+        <ellipse cx="73" cy="40" rx="14" ry="18" transform="rotate(25 73 40)" fill="#BAE6FD" stroke="#0284C7" stroke-width="3"/>
+        <!-- Bee Body -->
+        <ellipse cx="60" cy="66" rx="26" ry="20" fill="#FACC15" stroke="#1E293B" stroke-width="3.5"/>
+        <path d="M48 48 V84 M60 46 V86 M72 48 V84" stroke="#1E293B" stroke-width="5"/>
+        <!-- Stinger & Face -->
+        <polygon points="86,66 98,62 98,70" fill="#1E293B"/>
+        <circle cx="38" cy="62" r="3.5" fill="#1E293B"/>
+        <path d="M34 71 Q40 76 45 71" stroke="#1E293B" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <!-- Antennae -->
+        <path d="M38 49 Q30 36 24 38" stroke="#1E293B" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <circle cx="24" cy="38" r="3" fill="#1E293B"/>
+      </svg>`,
+
+      zero: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+        <circle cx="60" cy="60" r="54" fill="#E0F2FE"/>
+        <ellipse cx="60" cy="60" rx="27" ry="38" fill="none" stroke="#0284C7" stroke-width="14"/>
+        <ellipse cx="60" cy="60" rx="27" ry="38" fill="none" stroke="#38BDF8" stroke-width="6"/>
+        <circle cx="51" cy="52" r="3.5" fill="#0F172A"/>
+        <circle cx="69" cy="52" r="3.5" fill="#0F172A"/>
+        <path d="M52 67 Q60 74 68 67" stroke="#0F172A" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+      </svg>`,
+
+      zit: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+        <circle cx="60" cy="60" r="54" fill="#FCE7F3"/>
+        <!-- Cute face -->
+        <circle cx="60" cy="64" r="36" fill="#FDE68A" stroke="#D97706" stroke-width="3.5"/>
+        <!-- Hair -->
+        <path d="M26 54 Q35 24 60 26 Q85 24 94 54 Q78 40 60 42 Q42 40 26 54Z" fill="#78350F"/>
+        <!-- Eyes looking down at nose/cheek -->
+        <circle cx="46" cy="58" r="4" fill="#1E293B"/>
+        <circle cx="74" cy="58" r="4" fill="#1E293B"/>
+        <!-- Surprised mouth -->
+        <ellipse cx="60" cy="82" rx="6" ry="7" fill="#EF4444" stroke="#1E293B" stroke-width="2.5"/>
+        <!-- Red Zit on cheek with pointer -->
+        <circle cx="76" cy="72" r="6.5" fill="#EF4444" stroke="#991B1B" stroke-width="2"/>
+        <circle cx="74.5" cy="70.5" r="2" fill="#FECACA"/>
+      </svg>`,
+
+      sack: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+        <circle cx="60" cy="60" r="54" fill="#FEF3C7"/>
+        <!-- Burlap Sack -->
+        <path d="M44 34 L36 22 L52 26 L60 18 L68 26 L84 22 L76 34 Z" fill="#D97706" stroke="#78350F" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M42 36 C24 54 22 96 42 98 L78 98 C98 96 96 54 78 36 Z" fill="#F59E0B" stroke="#78350F" stroke-width="3.5"/>
+        <!-- Rope tie -->
+        <rect x="40" y="33" width="40" height="7" rx="3.5" fill="#92400E"/>
+        <path d="M44 58 L76 58 M42 72 L78 72" stroke="#B45309" stroke-width="2.5" stroke-dasharray="5 5"/>
+      </svg>`,
+
+      glass: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+        <circle cx="60" cy="60" r="54" fill="#ECFEFF"/>
+        <!-- Drinking Glass -->
+        <polygon points="36,24 84,24 76,98 44,98" fill="#E0F2FE" stroke="#0284C7" stroke-width="4" stroke-linejoin="round"/>
+        <!-- Water inside -->
+        <polygon points="39,48 81,48 76,96 44,96" fill="#38BDF8" opacity="0.8"/>
+        <ellipse cx="60" cy="48" rx="21" ry="4" fill="#7DD3FC"/>
+        <!-- Shine -->
+        <line x1="46" y1="32" x2="49" y2="86" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>
+      </svg>`,
+
+      sock: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+        <circle cx="60" cy="60" r="54" fill="#F3E8FF"/>
+        <!-- Cute Striped Sock -->
+        <path d="M48 22 H74 V64 C74 74 68 82 58 88 L42 96 C32 100 22 92 26 82 C29 74 38 69 48 64 Z" fill="#FB7185" stroke="#881337" stroke-width="3.5" stroke-linejoin="round"/>
+        <!-- Cuff stripes -->
+        <rect x="48" y="22" width="26" height="12" fill="#FACC15" stroke="#881337" stroke-width="3"/>
+        <line x1="48" y1="28" x2="74" y2="28" stroke="#3B82F6" stroke-width="3"/>
+        <!-- Heel & Toe -->
+        <path d="M26 82 C31 78 39 84 38 96 C30 97 23 90 26 82 Z" fill="#FDE047"/>
+      </svg>`,
+
+      bus: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+        <circle cx="60" cy="60" r="54" fill="#DBEAFE"/>
+        <!-- Yellow School Bus -->
+        <rect x="18" y="36" width="84" height="44" rx="10" fill="#FACC15" stroke="#1E293B" stroke-width="3.5"/>
+        <rect x="26" y="44" width="16" height="15" rx="3" fill="#BAE6FD" stroke="#1E293B" stroke-width="2.5"/>
+        <rect x="47" y="44" width="16" height="15" rx="3" fill="#BAE6FD" stroke="#1E293B" stroke-width="2.5"/>
+        <rect x="68" y="44" width="16" height="15" rx="3" fill="#BAE6FD" stroke="#1E293B" stroke-width="2.5"/>
+        <rect x="89" y="44" width="9" height="22" rx="2" fill="#BAE6FD" stroke="#1E293B" stroke-width="2.5"/>
+        <line x1="18" y1="67" x2="88" y2="67" stroke="#1E293B" stroke-width="3"/>
+        <!-- Wheels -->
+        <circle cx="36" cy="82" r="11" fill="#1E293B"/>
+        <circle cx="36" cy="82" r="5" fill="#CBD5E1"/>
+        <circle cx="84" cy="82" r="11" fill="#1E293B"/>
+        <circle cx="84" cy="82" r="5" fill="#CBD5E1"/>
+      </svg>`,
+
+      zebra: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+        <circle cx="60" cy="60" r="54" fill="#DCFCE7"/>
+        <!-- Zebra Head & Neck -->
+        <path d="M40 98 L44 48 C44 34 54 26 66 28 C78 30 86 42 84 56 L80 98 Z" fill="#FFFFFF" stroke="#1E293B" stroke-width="3.5"/>
+        <!-- Ears -->
+        <polygon points="46,32 40,16 54,26" fill="#FFFFFF" stroke="#1E293B" stroke-width="3"/>
+        <polygon points="72,30 80,15 82,34" fill="#FFFFFF" stroke="#1E293B" stroke-width="3"/>
+        <!-- Zebra Stripes -->
+        <path d="M44 50 L62 54 M43 64 L64 68 M42 78 L64 82 M41 90 L62 93" stroke="#1E293B" stroke-width="5" stroke-linecap="round"/>
+        <!-- Snout & Eye -->
+        <ellipse cx="78" cy="62" rx="14" ry="12" fill="#64748B" stroke="#1E293B" stroke-width="3"/>
+        <circle cx="82" cy="60" r="2.5" fill="#1E293B"/>
+        <circle cx="64" cy="44" r="4" fill="#1E293B"/>
+      </svg>`,
+
+      sun: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+        <circle cx="60" cy="60" r="54" fill="#E0F2FE"/>
+        <!-- Sun Rays -->
+        <g stroke="#F59E0B" stroke-width="6" stroke-linecap="round">
+          <line x1="60" y1="12" x2="60" y2="24"/>
+          <line x1="60" y1="96" x2="60" y2="108"/>
+          <line x1="12" y1="60" x2="24" y2="60"/>
+          <line x1="96" y1="60" x2="108" y2="60"/>
+          <line x1="26" y1="26" x2="35" y2="35"/>
+          <line x1="85" y1="85" x2="94" y2="94"/>
+          <line x1="94" y1="26" x2="85" y2="35"/>
+          <line x1="35" y1="85" x2="26" y2="94"/>
+        </g>
+        <!-- Sun Face -->
+        <circle cx="60" cy="60" r="28" fill="#FACC15" stroke="#D97706" stroke-width="3.5"/>
+        <circle cx="51" cy="55" r="3.5" fill="#1E293B"/>
+        <circle cx="69" cy="55" r="3.5" fill="#1E293B"/>
+        <path d="M50 66 Q60 75 70 66" stroke="#1E293B" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+      </svg>`,
+
+      sip: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+        <circle cx="60" cy="60" r="54" fill="#FCE7F3"/>
+        <!-- Juice Cup -->
+        <polygon points="38,52 82,52 76,102 44,102" fill="#FB7185" stroke="#9F1239" stroke-width="3.5" stroke-linejoin="round"/>
+        <rect x="34" y="46" width="52" height="8" rx="4" fill="#F43F5E" stroke="#9F1239" stroke-width="3"/>
+        <!-- Bendy Straw -->
+        <path d="M58 46 L68 22 L88 18" stroke="#FACC15" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M58 46 L68 22 L88 18" stroke="#B45309" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        <!-- Sipping Droplet -->
+        <circle cx="95" cy="18" r="3.5" fill="#38BDF8"/>
+      </svg>`,
+
+      zip: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+        <circle cx="60" cy="60" r="54" fill="#FEF9C3"/>
+        <!-- Jacket Zipper -->
+        <rect x="36" y="20" width="48" height="80" rx="10" fill="#3B82F6" stroke="#1E3A8A" stroke-width="3.5"/>
+        <line x1="60" y1="20" x2="60" y2="100" stroke="#CBD5E1" stroke-width="6"/>
+        <line x1="60" y1="20" x2="60" y2="100" stroke="#1E293B" stroke-width="4" stroke-dasharray="4 4"/>
+        <!-- Zipper Pull Tab -->
+        <rect x="53" y="42" width="14" height="12" rx="3" fill="#FACC15" stroke="#1E293B" stroke-width="2.5"/>
+        <rect x="55" y="54" width="10" height="18" rx="4" fill="#FACC15" stroke="#1E293B" stroke-width="2.5"/>
+      </svg>`,
+
+      sit: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+        <circle cx="60" cy="60" r="54" fill="#E0E7FF"/>
+        <!-- Chair -->
+        <path d="M36 42 V96 M36 72 H72 V96" stroke="#92400E" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <!-- Person Sitting -->
+        <circle cx="52" cy="30" r="11" fill="#FBBF24" stroke="#1E293B" stroke-width="3"/>
+        <path d="M50 43 V68 H74 L82 94" stroke="#10B981" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <path d="M50 43 V68 H74 L82 94" stroke="#065F46" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      </svg>`,
+
+      apple: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+        <circle cx="60" cy="60" r="54" fill="#FEE2E2"/>
+        <path d="M60 36 C42 26 24 42 28 68 C32 90 48 100 60 94 C72 100 88 90 92 68 C96 42 78 26 60 36 Z" fill="#EF4444" stroke="#7F1D1D" stroke-width="3.5"/>
+        <path d="M60 36 Q62 20 72 18" stroke="#78350F" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <ellipse cx="48" cy="28" rx="10" ry="5" transform="rotate(-25 48 28)" fill="#22C55E"/>
+      </svg>`,
+
+      cat: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+        <circle cx="60" cy="60" r="54" fill="#FFEDD5"/>
+        <polygon points="30,48 26,20 50,36" fill="#FB923C" stroke="#1E293B" stroke-width="3"/>
+        <polygon points="90,48 94,20 70,36" fill="#FB923C" stroke="#1E293B" stroke-width="3"/>
+        <circle cx="60" cy="64" r="32" fill="#FB923C" stroke="#1E293B" stroke-width="3.5"/>
+        <circle cx="48" cy="58" r="4" fill="#1E293B"/>
+        <circle cx="72" cy="58" r="4" fill="#1E293B"/>
+        <polygon points="56,68 64,68 60,73" fill="#F43F5E"/>
+      </svg>`,
+
+      dog: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+        <circle cx="60" cy="60" r="54" fill="#FEF3C7"/>
+        <ellipse cx="28" cy="56" rx="10" ry="22" transform="rotate(15 28 56)" fill="#92400E" stroke="#1E293B" stroke-width="3"/>
+        <ellipse cx="92" cy="56" rx="10" ry="22" transform="rotate(-15 92 56)" fill="#92400E" stroke="#1E293B" stroke-width="3"/>
+        <circle cx="60" cy="62" r="30" fill="#D97706" stroke="#1E293B" stroke-width="3.5"/>
+        <circle cx="49" cy="56" r="4" fill="#1E293B"/>
+        <circle cx="71" cy="56" r="4" fill="#1E293B"/>
+        <ellipse cx="60" cy="70" rx="7" ry="5" fill="#1E293B"/>
+      </svg>`
+    };
+
+    function svgToDataUrl(svgString) {
+      return "data:image/svg+xml;utf8," + encodeURIComponent(svgString.trim());
+    }
+
+    function generateFallbackWordSvg(word) {
+      const clean = (word || "?").toLowerCase().trim();
+      const firstLetter = clean.charAt(0).toUpperCase() || "?";
+      const colors = ["#DBEAFE", "#FCE7F3", "#FEF3C7", "#DCFCE7", "#F3E8FF", "#FFEDD5"];
+      const bg = colors[clean.length % colors.length];
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+        <circle cx="60" cy="60" r="54" fill="${bg}" stroke="#64748B" stroke-width="3"/>
+        <text x="60" y="75" text-anchor="middle" font-family="Arial, sans-serif" font-weight="900" font-size="54" fill="#1E293B">${firstLetter}</text>
+      </svg>`;
+      return svgToDataUrl(svg);
+    }
+
+    function getMatchingArtForWord(word) {
+      const key = (word || "").toLowerCase().trim();
+      if (BUILTIN_ART[key]) {
+        return svgToDataUrl(BUILTIN_ART[key]);
+      }
+      return generateFallbackWordSvg(key);
+    }
+
+    /*************************************************************************
+     * 2. INITIAL VOCABULARY LIST (Exact 13 entries including both "sack" items)
+     *************************************************************************/
+    const INITIAL_WORDS = [
+      "buzz", "zero", "zit", "sack", "glass", "sock",
+      "bus", "sack", "zebra", "sun", "sip", "zip", "sit"
+    ];
+
+    const STORAGE_KEY = "esl_spin_the_wheel_vocab_v1";
+    const MODE_STORAGE_KEY = "esl_spin_the_wheel_mode_v1";
+
+    // Bright, contrasting kid-friendly wheel slice palette
+    const SLICE_COLORS = [
+      "#FF595E", // Coral Red
+      "#FFCA3A", // Sunny Yellow
+      "#8AC926", // Lime Green
+      "#1982C4", // Bright Ocean Blue
+      "#6A4C93", // Royal Purple
+      "#FF924C", // Tangerine Orange
+      "#00BBF9", // Sky Cyan
+      "#F15BB5", // Bubblegum Pink
+      "#2EC4B6", // Turquoise Mint
+      "#AACC00", // Chartreuse
+      "#9B5DE5", // Lavender Violet
+      "#F77F00", // Marigold
+      "#43AA8B"  // Emerald Teal
+    ];
+
+    /*************************************************************************
+     * 3. APPLICATION STATE
+     *************************************************************************/
+    let masterVocabulary = []; // Saved vocabulary list
+    let activeWheelItems = []; // Items currently on the wheel in this round
+    let displayMode = "both";  // 'words' | 'pictures' | 'both'
+    let soundEnabled = true;
+
+    // Wheel Physics & Animation State
+    let currentAngle = 0;      // Current wheel rotation in radians
+    let angularVelocity = 0;   // Radians per frame
+    let isSpinning = false;
+    let lastTickSegment = -1;
+    let selectedItem = null;
+    let selectedItemIndex = -1;
+
+    // Teacher Editor Temporary State
+    let draftVocabulary = [];
+    let selectedEditorRowId = null;
+    let pendingNewWordImage = null;
+
+    // Image Cache so Canvas draws synchronously without flicker
+    const imageCache = new Map();
+
+    function createDefaultMasterList() {
+      return INITIAL_WORDS.map((word, idx) => ({
+        id: `default_${idx}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        word: word.toLowerCase(),
+        image: getMatchingArtForWord(word)
+      }));
+    }
+
+    function loadStateFromStorage() {
+      try {
+        const savedMode = localStorage.getItem(MODE_STORAGE_KEY);
+        if (savedMode && ["words", "pictures", "both"].includes(savedMode)) {
+          displayMode = savedMode;
+        }
+      } catch (e) {
+        console.warn("Could not read mode from localStorage", e);
+      }
+
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            masterVocabulary = parsed.map((item, idx) => ({
+              id: item.id || `saved_${idx}_${Date.now()}`,
+              word: String(item.word || "").toLowerCase().trim(),
+              image: item.image || getMatchingArtForWord(item.word)
+            }));
+          } else {
+            masterVocabulary = createDefaultMasterList();
+          }
+        } else {
+          masterVocabulary = createDefaultMasterList();
+        }
+      } catch (e) {
+        console.warn("Falling back to default vocabulary", e);
+        masterVocabulary = createDefaultMasterList();
+      }
+
+      activeWheelItems = masterVocabulary.map(item => ({ ...item }));
+      preloadAllImages(activeWheelItems);
+    }
+
+    function preloadAllImages(items) {
+      items.forEach(item => {
+        if (!item.image) return;
+        if (!imageCache.has(item.image)) {
+          const img = new Image();
+          img.onload = () => {
+            drawMainWheel();
+            drawPreviewWheel();
+          };
+          img.onerror = () => {
+            const fallback = generateFallbackWordSvg(item.word);
+            item.image = fallback;
+            const fbImg = new Image();
+            fbImg.src = fallback;
+            imageCache.set(fallback, fbImg);
+          };
+          img.src = item.image;
+          imageCache.set(item.image, img);
+        }
+      });
+    }
+
+    /*************************************************************************
+     * 4. WEB AUDIO SOUND EFFECTS & SPEECH SYNTHESIS PRONUNCIATION
+     *************************************************************************/
+    let audioCtx = null;
+
+    function ensureAudioContext() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+          audioCtx = new AudioContextClass();
+        }
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+    }
+
+    // Crisp wooden/plastic peg click sound while wheel spins
+    function playTickSound(speedRatio = 1) {
+      if (!soundEnabled) return;
+      try {
+        ensureAudioContext();
+        if (!audioCtx) return;
+
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+
+        osc.type = "triangle";
+        // Slightly higher pitch when spinning fast, lower when slowing down
+        const baseFreq = 480 + Math.min(320, speedRatio * 300);
+        osc.frequency.setValueAtTime(baseFreq, now);
+        osc.frequency.exponentialRampToValueAtTime(140, now + 0.045);
+
+        gain.gain.setValueAtTime(0.28, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        osc.start(now);
+        osc.stop(now + 0.05);
+
+        // Animate pointer wobble
+        const pointer = document.getElementById("wheelPointer");
+        if (pointer) {
+          pointer.classList.remove("pointer-tick");
+          void pointer.offsetWidth;
+          pointer.classList.add("pointer-tick");
+        }
+      } catch (err) {
+        // Ignore audio errors if blocked
+      }
+    }
+
+    // Celebratory chime when the wheel stops on a word
+    function playSelectionChime() {
+      if (!soundEnabled) return;
+      try {
+        ensureAudioContext();
+        if (!audioCtx) return;
+
+        const notes = [523.25, 659.25, 783.99, 1046.5]; // C5, E5, G5, C6
+        notes.forEach((freq, idx) => {
+          const now = audioCtx.currentTime + idx * 0.07;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, now);
+
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.22, now + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+
+          osc.start(now);
+          osc.stop(now + 0.34);
+        });
+      } catch (err) {
+        // Ignore audio errors if blocked
+      }
+    }
+
+    // Natural, clear American English AI pronunciation
+    function getBestAmericanVoice() {
+      if (!("speechSynthesis" in window)) return null;
+      const voices = window.speechSynthesis.getVoices();
+      if (!voices || voices.length === 0) return null;
+
+      // Priority list of crisp, natural American English AI/Neural voices
+      const preferredPatterns = [
+        /Google US English/i,
+        /Microsoft Aria Online/i,
+        /Microsoft Jenny Online/i,
+        /Microsoft Guy Online/i,
+        /Microsoft Ana Online/i,
+        /Natural.*(United States|US)/i,
+        /Samantha/i,
+        /Ava/i,
+        /Allison/i,
+        /Microsoft Zira/i,
+        /Microsoft David/i
+      ];
+
+      for (const pattern of preferredPatterns) {
+        const match = voices.find(v => v.lang === "en-US" && pattern.test(v.name));
+        if (match) return match;
+      }
+
+      // Fallback to any en-US voice, then any English voice
+      return (
+        voices.find(v => v.lang === "en-US") ||
+        voices.find(v => v.lang.startsWith("en-US")) ||
+        voices.find(v => v.lang.startsWith("en")) ||
+        null
+      );
+    }
+
+    function speakWord(wordText) {
+      if (!wordText || !("speechSynthesis" in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const cleanWord = wordText.toLowerCase().trim();
+        const utterance = new SpeechSynthesisUtterance(cleanWord);
+        utterance.lang = "en-US";
+        // Clear, natural elementary ESL pacing (not too slow to distort AI voice, very articulate)
+        utterance.rate = 0.84;
+        utterance.pitch = 1.02;
+        utterance.volume = 1.0;
+
+        const americanVoice = getBestAmericanVoice();
+        if (americanVoice) {
+          utterance.voice = americanVoice;
+        }
+
+        window.speechSynthesis.speak(utterance);
+      } catch (err) {
+        console.warn("Speech synthesis error:", err);
+      }
+    }
+
+    function speakCurrentWord() {
+      if (selectedItem && selectedItem.word) {
+        speakWord(selectedItem.word);
+      }
+    }
+
+    // Ensure voices are loaded in browsers that populate asynchronously
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.getVoices();
+      window.speechSynthesis.onvoiceschanged = () => {
+        window.speechSynthesis.getVoices();
+      };
+    }
+
+    /*************************************************************************
+     * 5. WHEEL RENDERING ENGINE (HTML5 CANVAS)
+     *************************************************************************/
+    function renderWheelToCanvas(canvas, items, angleOffset, mode) {
+      if (!canvas) return;
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      const size = Math.max(200, Math.floor(rect.width));
+
+      if (canvas.width !== size * dpr || canvas.height !== size * dpr) {
+        canvas.width = size * dpr;
+        canvas.height = size * dpr;
+      }
+
+      const ctx = canvas.getContext("2d");
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, size, size);
+
+      const cx = size / 2;
+      const cy = size / 2;
+      const radius = size / 2 - 4;
+
+      if (!items || items.length === 0) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.fillStyle = "#E2E8F0";
+        ctx.fill();
+        ctx.restore();
+        return;
+      }
+
+      const count = items.length;
+      const arcSize = (Math.PI * 2) / count;
+
+      for (let i = 0; i < count; i++) {
+        const startAngle = angleOffset + i * arcSize;
+        const endAngle = startAngle + arcSize;
+        const midAngle = startAngle + arcSize / 2;
+        const item = items[i];
+        const sliceColor = SLICE_COLORS[i % SLICE_COLORS.length];
+
+        // 1. Draw Slice Wedge
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, radius, startAngle, endAngle);
+        ctx.closePath();
+        ctx.fillStyle = sliceColor;
+        ctx.fill();
+
+        // Crisp white divider lines
+        ctx.lineWidth = count > 16 ? 2 : 3.5;
+        ctx.strokeStyle = "#FFFFFF";
+        ctx.stroke();
+
+        // 2. Draw Content inside Slice
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(midAngle);
+
+        // Compute generous dynamic sizing based on slice count and wheel size
+        const chordAtOuter = 2 * (radius * 0.74) * Math.sin(arcSize / 2);
+        const maxRadialSpace = radius * 0.68;
+
+        const imgObj = item.image ? imageCache.get(item.image) : null;
+        const imgReady = imgObj && imgObj.complete && imgObj.naturalWidth > 0;
+
+        if (mode === "words") {
+          // WORDS ONLY MODE: Extra-large bold lowercase text radially aligned
+          const fontSize = Math.max(
+            20,
+            Math.min(48, chordAtOuter * 0.72, (maxRadialSpace / Math.max(3.5, item.word.length)) * 1.95)
+          );
+          drawStyledWheelText(ctx, item.word.toLowerCase(), radius * 0.61, 0, fontSize, maxRadialSpace);
+
+        } else if (mode === "pictures") {
+          // PICTURES ONLY MODE: Extra-large picture centered in the slice
+          const picSize = Math.max(36, Math.min(radius * 0.44, chordAtOuter * 0.92));
+          if (imgReady) {
+            drawCircularSliceImage(ctx, imgObj, radius * 0.64, 0, picSize);
+          } else {
+            drawStyledWheelText(ctx, item.word.toLowerCase(), radius * 0.61, 0, 24, maxRadialSpace);
+          }
+
+        } else {
+          // WORDS AND PICTURES MODE: Large picture near outer rim + large bold lowercase word inward
+          const picSize = Math.max(28, Math.min(radius * 0.32, chordAtOuter * 0.78));
+          const textRadius = radius * 0.47;
+          const picRadius = radius * 0.78;
+
+          const fontSize = Math.max(
+            16,
+            Math.min(34, chordAtOuter * 0.60, (radius * 0.40 / Math.max(3.5, item.word.length)) * 1.95)
+          );
+
+          if (imgReady) {
+            drawCircularSliceImage(ctx, imgObj, picRadius, 0, picSize);
+          }
+          drawStyledWheelText(ctx, item.word.toLowerCase(), textRadius, 0, fontSize, radius * 0.42);
+        }
+
+        ctx.restore();
+
+        // 3. Draw Outer Rim Peg Pin at each divider
+        const pegX = cx + Math.cos(startAngle) * (radius - 8);
+        const pegY = cy + Math.sin(startAngle) * (radius - 8);
+        ctx.beginPath();
+        ctx.arc(pegX, pegY, 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = "#334155";
+        ctx.stroke();
+      }
+
+      // Outer Decorative Ring
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = "#F59E0B";
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function drawStyledWheelText(ctx, text, x, y, fontSize, maxWidth) {
+      ctx.save();
+      ctx.font = `900 ${Math.round(fontSize)}px 'Fredoka', 'Nunito', sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+
+      // High-contrast white halo + dark slate fill for classroom readability
+      ctx.lineJoin = "round";
+      ctx.lineWidth = Math.max(3, fontSize * 0.22);
+      ctx.strokeStyle = "#FFFFFF";
+      ctx.strokeText(text, x, y, maxWidth);
+
+      ctx.fillStyle = "#0F172A";
+      ctx.fillText(text, x, y, maxWidth);
+      ctx.restore();
+    }
+
+    function drawCircularSliceImage(ctx, img, x, y, size) {
+      ctx.save();
+      ctx.translate(x, y);
+      // Rotate image upright relative to slice outward direction
+      ctx.rotate(Math.PI / 2);
+
+      // White circular badge behind picture so it pops against any slice color
+      ctx.beginPath();
+      ctx.arc(0, 0, size * 0.54, 0, Math.PI * 2);
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = "rgba(15, 23, 42, 0.25)";
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(0, 0, size * 0.50, 0, Math.PI * 2);
+      ctx.clip();
+
+      // Cover-fit image cleanly inside circle
+      const aspect = img.naturalWidth / img.naturalHeight;
+      let drawW = size;
+      let drawH = size;
+      if (aspect > 1) {
+        drawW = size * aspect;
+      } else {
+        drawH = size / aspect;
+      }
+      ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
+      ctx.restore();
+    }
+
+    function drawMainWheel() {
+      const canvas = document.getElementById("wheelCanvas");
+      renderWheelToCanvas(canvas, activeWheelItems, currentAngle, displayMode);
+    }
+
+    function drawPreviewWheel() {
+      const previewCanvas = document.getElementById("previewCanvas");
+      if (!previewCanvas || document.getElementById("teacherModal").classList.contains("hidden")) return;
+      renderWheelToCanvas(previewCanvas, draftVocabulary, -Math.PI / 2, displayMode);
+    }
+
+    /*************************************************************************
+     * 6. SMOOTH SPINNING PHYSICS, TOUCH SWIPE & POINTER SELECTION
+     *************************************************************************/
+    function triggerSpin(customInitialVelocity = null) {
+      if (isSpinning || activeWheelItems.length === 0) return;
+
+      ensureAudioContext();
+      // Unlock speech synthesis on user gesture
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+
+      isSpinning = true;
+      setSpinControlsEnabled(false);
+
+      // Random strong spin velocity so every spin feels exciting and unpredictable
+      const randomBoost = 0.28 + Math.random() * 0.22;
+      angularVelocity = customInitialVelocity !== null ? customInitialVelocity : randomBoost;
+      lastTickSegment = getSegmentIndexAtPointer(currentAngle, activeWheelItems.length);
+
+      requestAnimationFrame(animateWheelStep);
+    }
+
+    function animateWheelStep() {
+      if (!isSpinning) return;
+
+      currentAngle += angularVelocity;
+      // Smooth exponential friction deceleration
+      angularVelocity *= 0.9865;
+
+      // Check if a new peg passed the top pointer to play ticking sound
+      const currentSeg = getSegmentIndexAtPointer(currentAngle, activeWheelItems.length);
+      if (currentSeg !== lastTickSegment) {
+        lastTickSegment = currentSeg;
+        playTickSound(angularVelocity / 0.35);
+      }
+
+      drawMainWheel();
+
+      // Stop threshold
+      if (angularVelocity < 0.0018) {
+        isSpinning = false;
+        angularVelocity = 0;
+        drawMainWheel();
+        onWheelStopped();
+      } else {
+        requestAnimationFrame(animateWheelStep);
+      }
+    }
+
+    // Top pointer sits at -Math.PI / 2 (12 o'clock)
+    function getSegmentIndexAtPointer(angle, count) {
+      if (count <= 0) return -1;
+      const arcSize = (Math.PI * 2) / count;
+      const pointerAngle = -Math.PI / 2;
+      let relativeAngle = (pointerAngle - angle) % (Math.PI * 2);
+      if (relativeAngle < 0) relativeAngle += Math.PI * 2;
+      return Math.floor(relativeAngle / arcSize) % count;
+    }
+
+    function onWheelStopped() {
+      const idx = getSegmentIndexAtPointer(currentAngle, activeWheelItems.length);
+      if (idx < 0 || idx >= activeWheelItems.length) {
+        setSpinControlsEnabled(true);
+        return;
+      }
+
+      selectedItemIndex = idx;
+      selectedItem = activeWheelItems[idx];
+
+      // 1. Play selection celebration chime
+      playSelectionChime();
+
+      // 2. Display large flashcard pop-up
+      showSelectedFlashcard(selectedItem);
+
+      // 3. Automatically pronounce the selected word right after flashcard appears
+      setTimeout(() => {
+        speakWord(selectedItem.word);
+      }, 320);
+    }
+
+    /*************************************************************************
+     * 7. TOUCH & MOUSE DRAG/SWIPE TO SPIN THE WHEEL DIRECTLY
+     *************************************************************************/
+    function setupWheelSwipeInteraction() {
+      const container = document.getElementById("wheelContainer");
+      let isDragging = false;
+      let prevPointerAngle = 0;
+      let lastDeltaAngle = 0;
+      let lastMoveTime = 0;
+
+      function getAngleFromCenter(clientX, clientY) {
+        const rect = container.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        return Math.atan2(clientY - cy, clientX - cx);
+      }
+
+      function onStart(clientX, clientY, target) {
+        if (isSpinning || activeWheelItems.length === 0) return;
+        if (target && target.closest("#centerSpinBtn")) return;
+        ensureAudioContext();
+        isDragging = true;
+        prevPointerAngle = getAngleFromCenter(clientX, clientY);
+        lastDeltaAngle = 0;
+        lastMoveTime = performance.now();
+      }
+
+      function onMove(clientX, clientY) {
+        if (!isDragging || isSpinning) return;
+        const now = performance.now();
+        const angle = getAngleFromCenter(clientX, clientY);
+        let delta = angle - prevPointerAngle;
+
+        if (delta > Math.PI) delta -= Math.PI * 2;
+        if (delta < -Math.PI) delta += Math.PI * 2;
+
+        currentAngle += delta;
+        prevPointerAngle = angle;
+
+        const dt = Math.max(1, now - lastMoveTime);
+        lastDeltaAngle = (delta / dt) * 16.67;
+        lastMoveTime = now;
+
+        const seg = getSegmentIndexAtPointer(currentAngle, activeWheelItems.length);
+        if (seg !== lastTickSegment) {
+          lastTickSegment = seg;
+          playTickSound(0.4);
+        }
+
+        drawMainWheel();
+      }
+
+      function onEnd() {
+        if (!isDragging) return;
+        isDragging = false;
+        // If user flicked/swiped with sufficient speed, launch spin!
+        if (Math.abs(lastDeltaAngle) > 0.04) {
+          const capped = Math.max(-0.55, Math.min(0.55, lastDeltaAngle * 1.4));
+          triggerSpin(capped);
+        }
+      }
+
+      // Mouse events
+      container.addEventListener("mousedown", e => onStart(e.clientX, e.clientY, e.target));
+      window.addEventListener("mousemove", e => onMove(e.clientX, e.clientY));
+      window.addEventListener("mouseup", onEnd);
+
+      // Touch events
+      container.addEventListener("touchstart", e => {
+        if (e.touches.length > 0) {
+          onStart(e.touches[0].clientX, e.touches[0].clientY, e.target);
+        }
+      }, { passive: true });
+
+      container.addEventListener("touchmove", e => {
+        if (isDragging && e.touches.length > 0) {
+          e.preventDefault();
+          onMove(e.touches[0].clientX, e.touches[0].clientY);
+        }
+      }, { passive: false });
+
+      container.addEventListener("touchend", onEnd);
+    }
+
+    /*************************************************************************
+     * 8. SELECTED VOCABULARY FLASHCARD & REMOVE / KEEP CONTROLS
+     *************************************************************************/
+    function showSelectedFlashcard(item) {
+      const modal = document.getElementById("flashcardModal");
+      const card = document.getElementById("flashcardCard");
+      const display = document.getElementById("flashcardDisplay");
+
+      const wordLower = item.word.toLowerCase();
+      const imgSrc = item.image || getMatchingArtForWord(wordLower);
+
+      if (displayMode === "words") {
+        // Words Only Mode: Extra-large lowercase word for classroom smartboard
+        display.innerHTML = `
+          <div class="text-7xl sm:text-9xl font-black text-slate-900 tracking-wide lowercase break-words max-w-full py-8 leading-none">
+            ${escapeHtml(wordLower)}
+          </div>
+        `;
+      } else if (displayMode === "pictures") {
+        // Pictures Only Mode: Extra-large picture
+        display.innerHTML = `
+          <div class="w-64 h-64 sm:w-80 sm:h-80 rounded-3xl bg-white p-4 shadow-xl border-4 border-sky-200 flex items-center justify-center overflow-hidden">
+            <img src="${imgSrc}" alt="vocabulary picture" class="w-full h-full object-contain rounded-2xl" />
+          </div>
+        `;
+      } else {
+        // Words and Pictures Mode: Both extra-large picture and matching large lowercase word
+        display.innerHTML = `
+          <div class="w-52 h-52 sm:w-64 sm:h-64 rounded-3xl bg-white p-3 shadow-lg border-4 border-sky-200 flex items-center justify-center overflow-hidden mb-5">
+            <img src="${imgSrc}" alt="${escapeHtml(wordLower)}" class="w-full h-full object-contain rounded-2xl" />
+          </div>
+          <div class="text-6xl sm:text-8xl font-black text-slate-900 tracking-wide lowercase break-words max-w-full leading-none">
+            ${escapeHtml(wordLower)}
+          </div>
+        `;
+      }
+
+      modal.classList.remove("hidden");
+      card.classList.remove("animate-pop");
+      void card.offsetWidth;
+      card.classList.add("animate-pop");
+    }
+
+    function closeFlashcardModal() {
+      document.getElementById("flashcardModal").classList.add("hidden");
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    }
+
+    function handleRemoveAndContinue() {
+      if (selectedItemIndex >= 0 && selectedItemIndex < activeWheelItems.length) {
+        activeWheelItems.splice(selectedItemIndex, 1);
+      }
+      selectedItem = null;
+      selectedItemIndex = -1;
+      closeFlashcardModal();
+      updateWheelStateUI();
+    }
+
+    function handleKeepAndContinue() {
+      selectedItem = null;
+      selectedItemIndex = -1;
+      closeFlashcardModal();
+      updateWheelStateUI();
+    }
+
+    function resetRoundWheel() {
+      if (isSpinning) return;
+      closeFlashcardModal();
+      activeWheelItems = masterVocabulary.map(item => ({ ...item }));
+      preloadAllImages(activeWheelItems);
+      selectedItem = null;
+      selectedItemIndex = -1;
+      updateWheelStateUI();
+    }
+
+    function updateWheelStateUI() {
+      const wheelArea = document.getElementById("wheelArea");
+      const emptyBanner = document.getElementById("emptyWheelBanner");
+      const counter = document.getElementById("remainingCounter");
+
+      const count = activeWheelItems.length;
+      counter.textContent = `${count} ${count === 1 ? "word" : "words"} on wheel`;
+
+      if (count === 0) {
+        wheelArea.classList.add("hidden");
+        emptyBanner.classList.remove("hidden");
+        launchCelebrationConfetti();
+      } else {
+        emptyBanner.classList.add("hidden");
+        wheelArea.classList.remove("hidden");
+        setSpinControlsEnabled(true);
+        drawMainWheel();
+      }
+    }
+
+    function setSpinControlsEnabled(enabled) {
+      document.getElementById("mainSpinBtn").disabled = !enabled;
+      document.getElementById("centerSpinBtn").disabled = !enabled;
+    }
+
+    function launchCelebrationConfetti() {
+      const colors = ["#FF595E", "#FFCA3A", "#8AC926", "#1982C4", "#6A4C93", "#F15BB5"];
+      for (let i = 0; i < 42; i++) {
+        const piece = document.createElement("div");
+        piece.className = "confetti-piece";
+        piece.style.left = `${Math.random() * 100}vw`;
+        piece.style.backgroundColor = colors[i % colors.length];
+        piece.style.animationDelay = `${Math.random() * 0.6}s`;
+        piece.style.animationDuration = `${2.2 + Math.random() * 1.4}s`;
+        document.body.appendChild(piece);
+        setTimeout(() => piece.remove(), 4000);
+      }
+    }
+
+    /*************************************************************************
+     * 9. DISPLAY MODE & SOUND TOGGLE CONTROLS
+     *************************************************************************/
+    function setDisplayMode(mode) {
+      displayMode = mode;
+      try {
+        localStorage.setItem(MODE_STORAGE_KEY, mode);
+      } catch (e) {}
+
+      const buttons = {
+        words: document.getElementById("modeWordsBtn"),
+        pictures: document.getElementById("modePicturesBtn"),
+        both: document.getElementById("modeBothBtn")
+      };
+
+      Object.entries(buttons).forEach(([key, btn]) => {
+        if (!btn) return;
+        if (key === mode) {
+          btn.className = "mode-btn flex-1 lg:flex-initial px-3 sm:px-4 py-2 rounded-xl text-sm sm:text-base font-extrabold bg-sky-500 text-white shadow-sm transition-all cursor-pointer";
+        } else {
+          btn.className = "mode-btn flex-1 lg:flex-initial px-3 sm:px-4 py-2 rounded-xl text-sm sm:text-base font-bold text-slate-600 hover:bg-slate-200 transition-all cursor-pointer";
+        }
+      });
+
+      drawMainWheel();
+      drawPreviewWheel();
+
+      // If a flashcard is currently visible, update its view immediately
+      if (selectedItem && !document.getElementById("flashcardModal").classList.contains("hidden")) {
+        showSelectedFlashcard(selectedItem);
+      }
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      const btn = document.getElementById("soundToggleBtn");
+      const icon = document.getElementById("soundIcon");
+      const label = document.getElementById("soundLabel");
+
+      if (soundEnabled) {
+        ensureAudioContext();
+        btn.classList.remove("bg-slate-500", "hover:bg-slate-600");
+        btn.classList.add("bg-emerald-500", "hover:bg-emerald-600");
+        icon.textContent = "🔊";
+        label.textContent = "Sound ON";
+      } else {
+        btn.classList.remove("bg-emerald-500", "hover:bg-emerald-600");
+        btn.classList.add("bg-slate-500", "hover:bg-slate-600");
+        icon.textContent = "🔇";
+        label.textContent = "Sound OFF";
+      }
+    }
+
+    /*************************************************************************
+     * 10. TEACHER SETTINGS & EDITABLE VOCABULARY / PICTURES PANEL
+     *************************************************************************/
+    function openTeacherSettings() {
+      if (isSpinning) return;
+      draftVocabulary = masterVocabulary.map(item => ({ ...item }));
+      selectedEditorRowId = draftVocabulary.length > 0 ? draftVocabulary[0].id : null;
+      pendingNewWordImage = null;
+      document.getElementById("newWordInput").value = "";
+      document.getElementById("newWordFileStatus").textContent =
+        "Tip: Built-in clipart auto-matches common words, or upload any custom picture!";
+      hideSettingsToast();
+
+      renderClipartLibrary();
+      renderVocabEditorList();
+      document.getElementById("teacherModal").classList.remove("hidden");
+      preloadAllImages(draftVocabulary);
+      drawPreviewWheel();
+    }
+
+    function closeTeacherSettings() {
+      document.getElementById("teacherModal").classList.add("hidden");
+    }
+
+    function showSettingsToast(msg, isError = false) {
+      const toast = document.getElementById("settingsToast");
+      toast.textContent = msg;
+      toast.className = isError
+        ? "bg-rose-100 border-b-2 border-rose-300 text-rose-900 px-6 py-2.5 font-bold text-sm sm:text-base text-center"
+        : "bg-emerald-100 border-b-2 border-emerald-300 text-emerald-900 px-6 py-2.5 font-bold text-sm sm:text-base text-center";
+      toast.classList.remove("hidden");
+    }
+
+    function hideSettingsToast() {
+      document.getElementById("settingsToast").classList.add("hidden");
+    }
+
+    // Resize & compress uploaded images cleanly so localStorage never overflows
+    function processUploadedImageFile(file, callback) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const img = new Image();
+        img.onload = function () {
+          const maxDim = 240;
+          let w = img.width;
+          let h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w > h) {
+              h = Math.round((h * maxDim) / w);
+              w = maxDim;
+            } else {
+              w = Math.round((w * maxDim) / h);
+              h = maxDim;
+            }
+          }
+          const offscreen = document.createElement("canvas");
+          offscreen.width = w;
+          offscreen.height = h;
+          const ctx = offscreen.getContext("2d");
+          ctx.drawImage(img, 0, 0, w, h);
+          const compressedDataUrl = offscreen.toDataURL("image/png", 0.88);
+          callback(compressedDataUrl);
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function handleNewWordFileSelect(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      processUploadedImageFile(file, dataUrl => {
+        pendingNewWordImage = dataUrl;
+        document.getElementById("newWordFileStatus").textContent = `✅ Custom picture ready: ${file.name}`;
+      });
+    }
+
+    function addNewVocabItem() {
+      const input = document.getElementById("newWordInput");
+      const rawWord = input.value.toLowerCase().trim();
+      if (!rawWord) {
+        showSettingsToast("Please type a vocabulary word first.", true);
+        input.focus();
+        return;
+      }
+
+      const imageToUse = pendingNewWordImage || getMatchingArtForWord(rawWord);
+      const newItem = {
+        id: `custom_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        word: rawWord,
+        image: imageToUse
+      };
+
+      draftVocabulary.push(newItem);
+      selectedEditorRowId = newItem.id;
+      pendingNewWordImage = null;
+      input.value = "";
+      document.getElementById("newWordFileInput").value = "";
+      document.getElementById("newWordFileStatus").textContent =
+        "Tip: Built-in clipart auto-matches common words, or upload any custom picture!";
+
+      preloadAllImages([newItem]);
+      renderVocabEditorList();
+      drawPreviewWheel();
+      showSettingsToast(`Added "${rawWord}" to the list!`);
+    }
+
+    function updateDraftWord(id, newVal) {
+      const item = draftVocabulary.find(x => x.id === id);
+      if (!item) return;
+      const cleaned = newVal.toLowerCase().trim();
+      item.word = cleaned;
+      drawPreviewWheel();
+    }
+
+    function autoMatchDraftImage(id) {
+      const item = draftVocabulary.find(x => x.id === id);
+      if (!item) return;
+      item.image = getMatchingArtForWord(item.word);
+      preloadAllImages([item]);
+      renderVocabEditorList();
+      drawPreviewWheel();
+      showSettingsToast(`Auto-matched picture for "${item.word}"`);
+    }
+
+    function replaceDraftImage(id, event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      processUploadedImageFile(file, dataUrl => {
+        const item = draftVocabulary.find(x => x.id === id);
+        if (!item) return;
+        item.image = dataUrl;
+        preloadAllImages([item]);
+        renderVocabEditorList();
+        drawPreviewWheel();
+        showSettingsToast(`Updated picture for "${item.word}"`);
+      });
+    }
+
+    function deleteDraftItem(id) {
+      if (draftVocabulary.length <= 1) {
+        showSettingsToast("The wheel must keep at least 1 vocabulary word.", true);
+        return;
+      }
+      draftVocabulary = draftVocabulary.filter(x => x.id !== id);
+      if (selectedEditorRowId === id) {
+        selectedEditorRowId = draftVocabulary[0]?.id || null;
+      }
+      renderVocabEditorList();
+      drawPreviewWheel();
+    }
+
+    function renderVocabEditorList() {
+      const container = document.getElementById("vocabEditorList");
+      document.getElementById("editorCount").textContent = draftVocabulary.length;
+
+      container.innerHTML = draftVocabulary.map((item, idx) => {
+        const isSelected = item.id === selectedEditorRowId;
+        return `
+          <div onclick="selectEditorRow('${item.id}')"
+            class="flex items-center gap-3 p-2.5 rounded-2xl border-2 transition-all ${
+              isSelected ? "border-indigo-500 bg-indigo-50/70" : "border-slate-200 bg-slate-50/60 hover:border-slate-300"
+            }">
+            <span class="w-7 text-center font-black text-slate-400 text-sm">#${idx + 1}</span>
+
+            <!-- Thumbnail Preview -->
+            <div class="w-12 h-12 rounded-xl bg-white border-2 border-slate-200 flex-shrink-0 overflow-hidden flex items-center justify-center p-1">
+              <img src="${item.image}" alt="${escapeHtml(item.word)}" class="w-full h-full object-contain" />
+            </div>
+
+            <!-- Editable Word Input -->
+            <input type="text" value="${escapeHtml(item.word)}"
+              oninput="updateDraftWord('${item.id}', this.value)"
+              class="flex-1 min-w-[90px] px-3 py-2 rounded-xl border-2 border-slate-300 focus:border-indigo-500 focus:outline-none font-extrabold text-slate-800 text-base lowercase bg-white" />
+
+            <!-- Upload / Replace Image Button -->
+            <label title="Upload or replace picture"
+              class="btn-3d bg-sky-500 hover:bg-sky-600 text-white px-3 py-2 rounded-xl text-xs sm:text-sm font-bold cursor-pointer whitespace-nowrap">
+              🖼️ Change
+              <input type="file" accept="image/*" class="hidden" onchange="replaceDraftImage('${item.id}', event)" />
+            </label>
+
+            <!-- Auto-match Clipart Button -->
+            <button type="button" onclick="event.stopPropagation(); autoMatchDraftImage('${item.id}')"
+              title="Auto-match built-in picture to word"
+              class="btn-3d bg-amber-400 hover:bg-amber-500 text-slate-900 px-2.5 py-2 rounded-xl text-xs sm:text-sm font-bold cursor-pointer">
+              ✨
+            </button>
+
+            <!-- Delete Row Button -->
+            <button type="button" onclick="event.stopPropagation(); deleteDraftItem('${item.id}')"
+              title="Delete word"
+              class="btn-3d bg-rose-500 hover:bg-rose-600 text-white px-3 py-2 rounded-xl text-xs sm:text-sm font-bold cursor-pointer">
+              🗑️
+            </button>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function selectEditorRow(id) {
+      selectedEditorRowId = id;
+      renderVocabEditorList();
+    }
+
+    function renderClipartLibrary() {
+      const grid = document.getElementById("clipartLibraryGrid");
+      const keys = Object.keys(BUILTIN_ART);
+      grid.innerHTML = keys.map(key => {
+        const src = svgToDataUrl(BUILTIN_ART[key]);
+        return `
+          <button type="button" onclick="assignBuiltinClipartToSelectedRow('${key}')"
+            title="Assign '${key}' picture"
+            class="flex flex-col items-center p-1.5 rounded-xl border-2 border-slate-200 hover:border-indigo-500 hover:bg-indigo-50 transition-all cursor-pointer bg-white">
+            <img src="${src}" alt="${key}" class="w-9 h-9 object-contain" />
+            <span class="text-[10px] font-bold text-slate-700 mt-0.5">${key}</span>
+          </button>
+        `;
+      }).join("");
+    }
+
+    function assignBuiltinClipartToSelectedRow(artKey) {
+      if (!selectedEditorRowId) {
+        showSettingsToast("Click a word row on the left first, then choose a picture.", true);
+        return;
+      }
+      const item = draftVocabulary.find(x => x.id === selectedEditorRowId);
+      if (!item) return;
+      item.image = svgToDataUrl(BUILTIN_ART[artKey]);
+      preloadAllImages([item]);
+      renderVocabEditorList();
+      drawPreviewWheel();
+      showSettingsToast(`Assigned "${artKey}" picture to "${item.word}"`);
+    }
+
+    function restoreDefaultVocabulary() {
+      draftVocabulary = createDefaultMasterList();
+      selectedEditorRowId = draftVocabulary[0]?.id || null;
+      preloadAllImages(draftVocabulary);
+      renderVocabEditorList();
+      drawPreviewWheel();
+      showSettingsToast("Restored original 13-word ESL vocabulary list!");
+    }
+
+    function loadSavedVocabularyIntoEditor() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          showSettingsToast("No custom saved list found yet—showing current list.");
+          return;
+        }
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          draftVocabulary = parsed.map((item, idx) => ({
+            id: item.id || `loaded_${idx}_${Date.now()}`,
+            word: String(item.word || "").toLowerCase().trim(),
+            image: item.image || getMatchingArtForWord(item.word)
+          }));
+          selectedEditorRowId = draftVocabulary[0]?.id || null;
+          preloadAllImages(draftVocabulary);
+          renderVocabEditorList();
+          drawPreviewWheel();
+          showSettingsToast("Loaded saved vocabulary list!");
+        }
+      } catch (e) {
+        showSettingsToast("Unable to load saved list.", true);
+      }
+    }
+
+    function saveAndApplySettings() {
+      // Filter out any empty words and enforce lowercase
+      const cleaned = draftVocabulary
+        .map(item => ({
+          id: item.id,
+          word: (item.word || "").toLowerCase().trim(),
+          image: item.image || getMatchingArtForWord(item.word)
+        }))
+        .filter(item => item.word.length > 0);
+
+      if (cleaned.length === 0) {
+        showSettingsToast("Please add at least one vocabulary word before saving.", true);
+        return;
+      }
+
+      masterVocabulary = cleaned;
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(masterVocabulary));
+      } catch (e) {
+        showSettingsToast("Saved for this session (Browser storage quota exceeded for large images).", true);
+      }
+
+      activeWheelItems = masterVocabulary.map(item => ({ ...item }));
+      preloadAllImages(activeWheelItems);
+      closeTeacherSettings();
+      updateWheelStateUI();
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    /*************************************************************************
+     * 11. KEYBOARD SHORTCUTS & INITIALIZATION
+     *************************************************************************/
+    window.addEventListener("keydown", e => {
+      // Ignore keyboard shortcuts when typing in an input box
+      if (["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) return;
+
+      const flashcardOpen = !document.getElementById("flashcardModal").classList.contains("hidden");
+      const teacherOpen = !document.getElementById("teacherModal").classList.contains("hidden");
+
+      if (e.code === "Space" && !flashcardOpen && !teacherOpen) {
+        e.preventDefault();
+        triggerSpin();
+      } else if (e.code === "Escape") {
+        if (teacherOpen) closeTeacherSettings();
+      }
+    });
+
+    window.addEventListener("resize", () => {
+      drawMainWheel();
+      drawPreviewWheel();
+    });
+
+    window.onload = function () {
+      loadStateFromStorage();
+      setDisplayMode(displayMode);
+      setupWheelSwipeInteraction();
+      updateWheelStateUI();
+    };
+  </script>
+</body>
+</html>
